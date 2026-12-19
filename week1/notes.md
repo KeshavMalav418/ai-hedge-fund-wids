@@ -1,24 +1,23 @@
-\# Week 1 Notes
+# Week 1 Observations – Finance Agent
 
+## Results from `python week1/agent.py`
+- **Question:** Is TCS more profitable than Infosys right now?
+- **Tools Called:** `get_ratios({'ticker': 'TCS.NS'})` and `get_ratios({'ticker': 'INFY.NS'})`
+- **Verdict:** Yes, TCS is more profitable than Infosys right now.
+- **Numbers Used:**
+  - `TCS_profit_margin_percent`: `18.22`
+  - `Infosys_profit_margin_percent`: `16.22`
+- **Reasoning:** TCS's profit margin of 18.22% is about 2 percentage points higher than Infosys's 16.22%, meaning TCS converts a larger share of its revenue into net profit, making it more profitable at present.
 
+## What the LLM Got Right
+- **Tool selection & NSE ticker formatting:** Given "TCS" and "Infosys", the agent correctly mapped them to `TCS.NS` and `INFY.NS` and called `get_ratios` directly instead of calling `get_price`.
+- **Grounded arithmetic & structured output:** Rather than guessing numbers, it waited for `get_ratios` outputs (`18.22%` vs `16.22%` profit margin), accurately calculated the 2 percentage-point difference, and formatted the final answer strictly into the `Verdict` Pydantic schema.
+- **Refused to hallucinate when broken:** Earlier, when `get_ratios` was unavailable, it honestly returned "insufficient data" instead of making up fake profit margins.
 
-\## What the LLM got right
+## Where It Guessed or Fell Short
+- **Single-metric definition of "profitability":** The agent judged profitability solely on net profit margin (`profitMargins`), without considering Return on Equity (ROE) or operating margins—mainly because `get_ratios` doesn't expose those metrics yet.
+- **Earlier tool-call / second-pass issue:** Before I decoupled the tool-call history from the second pass in `week1/agent.py`, Groq threw a 400 `BadRequestError` because the model tried to call `get_ratios` again during the final structured-output formatting step when no tools were attached.
 
-\- It correctly understood that Indian stocks need the `.NS` suffix and automatically used `TCS.NS` and `INFY.NS` without me spelling them out.
-
-\- It refused to guess numbers when the `get\_ratios` tool wasn't working yet—instead of making up fake profit margins, it honestly returned "insufficient data."
-
-\- Once I finished `get\_ratios` in `week1/tools.py`, it pulled the live Yahoo Finance ratios for both companies and compared them cleanly in the required JSON format.
-
-
-
-\## Where it slipped up / got weird
-
-\- Before I fixed the second pass in `week1/agent.py`, Groq crashed with a 400 error because the model tried to call `get\_ratios` again during the final formatting step when tools weren't even attached. Passing only the plain-text analysis into the structured output step fixed it.
-
-\- On one run, it called `get\_price('TCS.NS')` even though the question was only about profitability ratios—it didn't actually need the stock price or 1-month change.
-
-\- It didn't automatically double-check whether the tool's output format needed any extra context (like explaining what `debt\_to\_equity` means or whether both numbers are from the same fiscal quarter).
 
 
 
