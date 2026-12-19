@@ -54,8 +54,18 @@ def run(question: str, max_steps: int = 6) -> Verdict:
             messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
 
     # Second pass: force the final answer into our Pydantic schema
+    # return llm.with_structured_output(Verdict).invoke(
+    #     messages + [HumanMessage("Give your final answer in the required format.")]
+    # )
+        # Second pass: force the final answer into our Pydantic schema
     return llm.with_structured_output(Verdict).invoke(
-        messages + [HumanMessage("Give your final answer in the required format.")]
+        [
+            SystemMessage(
+                "Format the given equity research answer into the required JSON schema. "
+                "Do not call any tools."
+            ),
+            HumanMessage(f"Question: {question}\n\nAnalysis:\n{messages[-1].content}"),
+        ]
     )
 
 
